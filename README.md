@@ -1,3 +1,7 @@
+Download MindMap.zip and extract files 
+run MindMap.exe or make a shortcut of it
+enjoy
+
 Features 
 
 
