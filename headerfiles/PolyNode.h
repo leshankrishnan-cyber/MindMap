@@ -1,6 +1,6 @@
 #pragma once
-#include "raylib.h"
 
+#include "raylib.h"
 #include <vector>
 #include <stdexcept>
 #include <cmath>
@@ -9,36 +9,37 @@
 #include "../headerfiles/DrawHelper.h"
 #include "../headerfiles/textBorder.h"
 
+//touch types
 constexpr auto TOUCH_TYPE_EDGE = 0x13423;
 constexpr auto TOUCH_TYPE_CENTER = 0x24342;
 
+//gap is multiplicative ie the gap is this much fraction more than the distance between centers 
 inline float gap = 0.2;
-inline constexpr float dt = 0.016f;
-inline constexpr float ForceConstant = 10000;
-
-
 
 class PolyNode
 {
 public:
-
+	//stored in save file
 	std::string name;
-	Boundary TextBounds;
-	float sideLength = 50.0f;
-
 	int sides;
-	float rotation;
-	Vector2 center ;
-	
 	Vector3 color;
+	int branchNumber;//-1 for root
+
+	//generated for maths
+	Boundary TextBounds;
+	float sideLength = 50.0f;//will be adjusted After initalisation
+	float rotation;
+	Vector2 center;
+	std::vector<Vector2> detectionPoly;
+	Vector4 bounds;
+
+	//generated for display
 	Mesh mesh;
 	Model PolyPrism;
-	std::vector<Vector2> detectionPoly;
 	std::vector<Vector3> shadow;
-	Vector4 bounds;
-	PolyNode* parent;
 	
-	int branchNumber;
+	//tree management
+	PolyNode* parent;
 	std::vector<PolyNode*> children;
 	bool showFurther = true;
 	bool editing = false;

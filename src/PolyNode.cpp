@@ -3,6 +3,8 @@
 #include "raygui.h"
 
 Color TransparentRed = { 255,0,0,10 };
+
+//holds the node name while editing
 char buffer[256] = "ERR";
 
 /* list of functions to add
@@ -13,7 +15,7 @@ char buffer[256] = "ERR";
 * 
 */
 
-//constructors
+//constructors (simply wraps over gen)
 	PolyNode::PolyNode(int sides, float rotation, Vector2 center, Vector3 color)//for root
 	{
 		genRoot(sides,rotation,center,color);
@@ -239,7 +241,7 @@ char buffer[256] = "ERR";
 				name = buffer;
 				editing = false;
 			}
-			DrawText(text, (int)pos.x, (int)pos.y, fontSize, BLACK);
+			if(fontSize>1)DrawText(text, (int)pos.x, (int)pos.y, fontSize, BLACK);
 		}
 		else
 		{

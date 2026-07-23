@@ -1,5 +1,7 @@
 #pragma once
 
+
+//useless file , update code to remove this completely and use raymath instead
 #include "raylib.h"
 #include "raymath.h"
 #include <cmath>

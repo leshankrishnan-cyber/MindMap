@@ -1,5 +1,26 @@
 #include "../headerfiles/DrawHelper.h"
 #include "rlgl.h"
+#include "raygui.h"
+#include "../headerfiles/PolyNode.h"
+#include "../headerfiles/colors.h"
+
+
+//gen
+std::vector<Vector2> genPolygon(int sides ,float radius,float rotation)
+{
+	std::vector<Vector2> polygon;
+	polygon.assign(sides, { 0,0 });
+	for (int i = 0; i < sides; i++)
+	{
+		float angle = (2.0f * PI * i) / sides + rotation;
+
+		float x = cosf(angle) * radius;
+		float z = sinf(angle) * radius;
+
+		polygon[i] = { x,z };
+	}
+	return polygon;
+}
 
 Mesh GenPolygonPrismMesh(int sides, float radius, float height )
 {
@@ -47,7 +68,6 @@ Mesh GenPolygonPrismMesh(int sides, float radius, float height )
 		bottom[i] = { x,y, -halfH };
 	}
 
-	
 	Vector3 topCenter = { 0,0, halfH };
 
 	for (int i = 0; i < sides; i++)
@@ -104,22 +124,7 @@ Mesh GenPolygonPrismMesh(int sides, float radius, float height )
 	return mesh;
 }
 
-std::vector<Vector2> genPolygon(int sides ,float radius,float rotation)
-{
-	std::vector<Vector2> polygon;
-	polygon.assign(sides, { 0,0 });
-	for (int i = 0; i < sides; i++)
-	{
-		float angle = (2.0f * PI * i) / sides + rotation;
-
-		float x = cosf(angle) * radius;
-		float z = sinf(angle) * radius;
-
-		polygon[i] = { x,z };
-	}
-	return polygon;
-}
-
+//conversions
 Vector3 screenPointToPlane(Vector2 screenPoint)
 {
 	Vector2 screenCenter = { screenWidth / 2.0f, screenHeight / 2.0f };
@@ -132,6 +137,38 @@ Vector3 screenPointToPlane(Vector2 screenPoint)
 	return actual;
 }
 
+Color HexToColor(unsigned int rgba)
+{
+	return {
+		(unsigned char)((rgba >> 24) & 0xFF), // R
+		(unsigned char)((rgba >> 16) & 0xFF), // G
+		(unsigned char)((rgba >> 8) & 0xFF),  // B
+		(unsigned char)(rgba & 0xFF)          // A
+	};
+}
+
+Vector3 ColorToVec3(Color c)
+{
+	return {c.r/255.0f,c.g/255.0f,c.b/255.0f};
+}
+
+std::string buildDropdownString(std::vector<std::string>& saves) 
+{
+	std::string dropdownItems="";
+
+	for (size_t i = 0; i < saves.size(); i++)
+	{
+		dropdownItems += saves[i];
+
+		if (i != saves.size() - 1)
+			dropdownItems += ";";
+	}
+
+	return dropdownItems;
+}
+
+
+//draw
 void drawOrientationAxes(Vector3 position, float size)
 {
 	EndShaderMode();
@@ -145,11 +182,97 @@ void drawOrientationAxes(Vector3 position, float size)
 
 }
 
+void DrawUniformGUIButtons(int number , float xPos)
+{
+	float ButtonGap = (float)screenHeight / (float)(number + 1);
+
+	float currentYpos = ButtonGap;
+
+	float ButtonSize = 20;
+
+	GuiSetStyle(BUTTON, BORDER_WIDTH, 5);
+
+	GuiSetStyle(BUTTON, TEXT_COLOR_NORMAL, ColorToInt(BLACK));
+	GuiSetStyle(BUTTON, TEXT_COLOR_FOCUSED, ColorToInt(BLACK));
+	GuiSetStyle(BUTTON, TEXT_COLOR_PRESSED, ColorToInt(BLACK));
+
+	GuiSetStyle(BUTTON, BORDER_COLOR_NORMAL, ColorToInt(BLACK));
+	GuiSetStyle(BUTTON, BORDER_COLOR_FOCUSED, ColorToInt(WHITE));
+	GuiSetStyle(BUTTON, BORDER_COLOR_PRESSED, ColorToInt(WHITE));
+
+	GuiSetStyle(BUTTON, BASE_COLOR_PRESSED, ColorToInt(WHITE));
+
+	for (int i = 0;i < number;i++)
+	{
+		GuiSetStyle(BUTTON, BASE_COLOR_NORMAL, allColors[i]);
+		GuiSetStyle(BUTTON, BASE_COLOR_FOCUSED, allColors[i]);
+
+		
+		Rectangle ButtonBounds = {xPos-ButtonSize,currentYpos-ButtonSize,2*ButtonSize,2 * ButtonSize };
+		if (GuiButton(ButtonBounds, ""))
+		{
+			selectedTarget->color = ColorToVec3(HexToColor(allColors[i]));
+		}
+		currentYpos += ButtonGap;
+	}
+}
+
+//change values
 void allowDebugChange(float* value,float change,const char* label)
 {
 	if (IsKeyDown(KEY_R)) *value += change;
 	if (IsKeyDown(KEY_F)) *value -= change;
 
-	
 	DrawText(TextFormat("%s: %.2f", label, *value), 10, 50, 20, BLACK);
 }
+
+//gui set style
+void setGUIStyleSAVEFILE()
+{
+	//Global
+	GuiSetStyle(DEFAULT, TEXT_SIZE, 20);
+	GuiSetStyle(DEFAULT, TEXT_SPACING, 1);
+
+	// Buttons
+	GuiSetStyle(BUTTON, BORDER_WIDTH, 0);
+	GuiSetStyle(BUTTON, BASE_COLOR_NORMAL, MM_COLOR_UI_ORANGE);
+	GuiSetStyle(BUTTON, BASE_COLOR_FOCUSED, MM_COLOR_UI_ORANGE_PRESSED);
+	GuiSetStyle(BUTTON, BASE_COLOR_PRESSED, MM_COLOR_BG);
+	GuiSetStyle(BUTTON, TEXT_COLOR_NORMAL, ColorToInt(BLACK));
+	GuiSetStyle(BUTTON, TEXT_COLOR_FOCUSED, ColorToInt(BLACK));
+	GuiSetStyle(BUTTON, TEXT_COLOR_PRESSED, ColorToInt(BLACK));
+
+	// Textbox
+	GuiSetStyle(TEXTBOX, BORDER_WIDTH, 1);
+	GuiSetStyle(TEXTBOX, BASE_COLOR_NORMAL, ColorToInt(GRAY));
+	GuiSetStyle(TEXTBOX, BASE_COLOR_FOCUSED, ColorToInt(GRAY));
+	GuiSetStyle(TEXTBOX, BASE_COLOR_PRESSED, ColorToInt(DARKGRAY));
+
+	GuiSetStyle(TEXTBOX, TEXT_COLOR_NORMAL, ColorToInt(WHITE));
+	GuiSetStyle(TEXTBOX, TEXT_COLOR_FOCUSED, ColorToInt(WHITE));
+	GuiSetStyle(TEXTBOX, TEXT_COLOR_PRESSED, ColorToInt(WHITE));
+
+	// Dropdown
+	GuiSetStyle(DROPDOWNBOX, BORDER_WIDTH, 0);
+	GuiSetStyle(DROPDOWNBOX, BASE_COLOR_NORMAL, ColorToInt(LIGHTGRAY));
+	GuiSetStyle(DROPDOWNBOX, BASE_COLOR_FOCUSED, ColorToInt(GRAY));
+	GuiSetStyle(DROPDOWNBOX, BASE_COLOR_PRESSED, ColorToInt(DARKGRAY));
+
+	GuiSetStyle(DROPDOWNBOX, TEXT_COLOR_NORMAL, ColorToInt(BLACK));
+	GuiSetStyle(DROPDOWNBOX, TEXT_COLOR_FOCUSED, ColorToInt(BLACK));
+	GuiSetStyle(DROPDOWNBOX, TEXT_COLOR_PRESSED, ColorToInt(WHITE));
+}
+
+void setGUIStyleMAIN() {
+
+	GuiSetStyle(TEXTBOX, BORDER_WIDTH, 0);
+	GuiSetStyle(TEXTBOX, BASE_COLOR_NORMAL, ColorToInt(BLANK));
+	GuiSetStyle(TEXTBOX, BASE_COLOR_FOCUSED, ColorToInt(BLANK));
+	GuiSetStyle(TEXTBOX, BASE_COLOR_PRESSED, ColorToInt(BLANK));
+
+	GuiSetStyle(TEXTBOX, TEXT_COLOR_NORMAL, ColorToInt(BLACK));
+	GuiSetStyle(TEXTBOX, TEXT_COLOR_FOCUSED, ColorToInt(BLACK));
+	GuiSetStyle(TEXTBOX, TEXT_COLOR_PRESSED, ColorToInt(BLACK));
+}
+
+

@@ -25,6 +25,7 @@ float mag(Vector3 v)
 Vector3 norm(Vector3 V)
 {
     float m = mag(V);
+    if (m == 0)return { 0,0,0 };
     return V / m;
 }
 

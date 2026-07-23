@@ -6,13 +6,19 @@
 #include <algorithm>
 #include <cmath>
 #include "globals.h"
+
 class Boundary {
+
 public:
+
 	std::vector<Vector2> points;
 	float thickness;
-	//float textPadding = 5.0f;
+
+	//quite very self explanatory
 	void draw(Vector2 position);
 	void drawDotted(Vector2 position, float q, float r);
+
+	//constructors
 	Boundary(std::vector<Vector2> pts, float thick);
 	Boundary() : points(), thickness(1.0f) {}
 

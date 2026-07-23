@@ -1,8 +1,6 @@
 #include "raylib.h"
 #define RAYGUI_IMPLEMENTATION
 #include "raygui.h"
-
-
 #include "rlgl.h"
 #include <string>
 #include <iostream>
@@ -13,55 +11,21 @@
 #include "../headerfiles/DrawHelper.h"
 #include "../headerfiles/globals.h"
 #include "../headerfiles/colors.h"
-
-
 #include <cstring>
 
 namespace fs = std::filesystem;
 
 int main()
 {
-    InitWindow(600, 300, "Select Save");
+	//-------------------start of save file selector
 
-	
-	
+	//open savefile selector
+	SetConfigFlags(FLAG_WINDOW_RESIZABLE);
+	InitWindow(600, 300, "Select Save");
+	setGUIStyleSAVEFILE();
 
-	 //Global
-	GuiSetStyle(DEFAULT, TEXT_SIZE, 20);
-	GuiSetStyle(DEFAULT, TEXT_SPACING, 1);
-
-	// Buttons
-	GuiSetStyle(BUTTON, BORDER_WIDTH, 0);
-	GuiSetStyle(BUTTON, BASE_COLOR_NORMAL, 0xf9b17aff);
-	GuiSetStyle(BUTTON, BASE_COLOR_FOCUSED, 0xf9b17aaa);
-	GuiSetStyle(BUTTON, BASE_COLOR_PRESSED, ColorToInt(MM_COLOR_BG));
-	GuiSetStyle(BUTTON, TEXT_COLOR_NORMAL, ColorToInt(BLACK));
-	GuiSetStyle(BUTTON, TEXT_COLOR_FOCUSED, ColorToInt(BLACK));
-	GuiSetStyle(BUTTON, TEXT_COLOR_PRESSED, ColorToInt(BLACK));
-
-	// Textbox
-	GuiSetStyle(TEXTBOX, BORDER_WIDTH, 1);
-	GuiSetStyle(TEXTBOX, BASE_COLOR_NORMAL, ColorToInt(GRAY));
-	GuiSetStyle(TEXTBOX, BASE_COLOR_FOCUSED, ColorToInt(GRAY));
-	GuiSetStyle(TEXTBOX, BASE_COLOR_PRESSED, ColorToInt(DARKGRAY));
-
-	GuiSetStyle(TEXTBOX, TEXT_COLOR_NORMAL, ColorToInt(WHITE));
-	GuiSetStyle(TEXTBOX, TEXT_COLOR_FOCUSED, ColorToInt(WHITE));
-	GuiSetStyle(TEXTBOX, TEXT_COLOR_PRESSED, ColorToInt(WHITE));
-
-	// Dropdown
-	GuiSetStyle(DROPDOWNBOX, BORDER_WIDTH, 0);
-	GuiSetStyle(DROPDOWNBOX, BASE_COLOR_NORMAL, ColorToInt(LIGHTGRAY));
-	GuiSetStyle(DROPDOWNBOX, BASE_COLOR_FOCUSED, ColorToInt(GRAY));
-	GuiSetStyle(DROPDOWNBOX, BASE_COLOR_PRESSED, ColorToInt(DARKGRAY));
-
-	GuiSetStyle(DROPDOWNBOX, TEXT_COLOR_NORMAL, ColorToInt(BLACK));
-	GuiSetStyle(DROPDOWNBOX, TEXT_COLOR_FOCUSED, ColorToInt(BLACK));
-	GuiSetStyle(DROPDOWNBOX, TEXT_COLOR_PRESSED, ColorToInt(WHITE));
-
-    // ---------------- Load save files ----------------
-
-    std::vector<std::string> saves;
+    //Load save files
+	std::vector<std::string> saves;
 
     if (fs::exists("saves"))
     {
@@ -74,18 +38,9 @@ int main()
         }
     }
 
-    // Build dropdown string
-    std::string dropdownItems;
+    std::string dropdownItems = buildDropdownString(saves);
 
-    for (size_t i = 0; i < saves.size(); i++)
-    {
-        dropdownItems += saves[i];
-
-        if (i != saves.size() - 1)
-            dropdownItems += ";";
-    }
-
-    // ---------------- GUI State ----------------
+    //GUI State
 
     int activeSave = 0;
     bool dropdownEdit = false;
@@ -95,22 +50,16 @@ int main()
 
     std::string saveFileName;
 
-    // ------------------------------------------------
-
     SetTargetFPS(60);
 
     while (!WindowShouldClose())
     {
         BeginDrawing();
-        ClearBackground(MM_COLOR_BG);
+        ClearBackground(HexToColor(MM_COLOR_BG));
 
-		DrawText("Existing Saves", 40, 120, 20, Color{ 248, 177, 121 ,255 });
+		DrawText("Existing Saves", 40, 120, 20, HexToColor(MM_COLOR_UI_ORANGE));
 
-        if (GuiDropdownBox(
-            { 40, 150, 250, 30 },
-            dropdownItems.c_str(),
-            &activeSave,
-            dropdownEdit))
+        if (GuiDropdownBox({ 40, 150, 250, 30 },dropdownItems.c_str(),&activeSave,dropdownEdit))
         {
             dropdownEdit = !dropdownEdit;
 
@@ -121,13 +70,9 @@ int main()
             }
         }
 
-        DrawText("Save Name", 40, 30, 20, Color{ 248, 177, 121 ,255 });
+        DrawText("Save Name", 40, 30, 20, HexToColor(MM_COLOR_UI_ORANGE));
 
-        if (GuiTextBox(
-            { 40, 60, 250, 30 },
-            saveName,
-            sizeof(saveName),
-            saveNameEdit))
+        if (GuiTextBox({ 40, 60, 250, 30 },saveName,sizeof(saveName),saveNameEdit))
         {
             saveNameEdit = !saveNameEdit;
         }
@@ -147,97 +92,79 @@ int main()
 
         EndDrawing();
     }
-
-    CloseWindow();
-
-   
+	
+	//------------------------------end of save file selector
 
 
-	// 1. Initialize window
+	//------------------------------start of main window
 
-
-	namespace fs = std::filesystem;
-
+	//may change this to actually save anywhere
 	if (!fs::exists("saves"))
 	{
 		fs::create_directory("saves");
 	}
 
-
-	//setup environment
+	//reset the window
 	
-
-	
-
-	SetConfigFlags(FLAG_WINDOW_RESIZABLE);
-	InitWindow(screenWidth, screenHeight, "MindMap");
-
-	GuiSetFont(GetFontDefault());
-
+	SetWindowSize(screenWidth, screenHeight);
+	SetWindowTitle(saveFileName.c_str());
 	SetTargetFPS(60);
+
+	//setup all globals
 	setupCamera();
 	LoadShaderValues();
+	storeColors();;
 
-	PolyNode root(6, 0.0f, { 0,0 }, { 0,1,1 });
+	//all rendering starts from this root 
+	// may change to a vector of polynodes which contain all available nodes to 
+	// avoid floating Pointers
+
+	PolyNode root(6, 0.0f, { 0,0 }, ColorToVec3(WHITE));
 
 	//load save file from saves folder
 	FILE* saveFile = std::fopen(TextFormat("saves/%s.txt", saveFileName.c_str()), "r");
+
 	if (saveFile != nullptr) {
 		loadFromFile(saveFile, &root, nullptr, &root);
 		std::fclose(saveFile);
 	}
 
-
-	lightPos = { 0,0,300 };
-	SetShaderValue(shader, GetShaderLocation(shader, "lightPos"), &lightPos, SHADER_UNIFORM_VEC3);
-	animIndex = 0;
-
-
-
-	GuiSetStyle(TEXTBOX, BORDER_WIDTH, 0);
-	GuiSetStyle(TEXTBOX, BASE_COLOR_NORMAL, ColorToInt(BLANK));
-	GuiSetStyle(TEXTBOX, BASE_COLOR_FOCUSED, ColorToInt(BLANK));
-	GuiSetStyle(TEXTBOX, BASE_COLOR_PRESSED, ColorToInt(BLANK));
-
-	GuiSetStyle(TEXTBOX, TEXT_COLOR_NORMAL, ColorToInt(BLACK));
-	GuiSetStyle(TEXTBOX, TEXT_COLOR_FOCUSED, ColorToInt(BLACK));
-	GuiSetStyle(TEXTBOX, TEXT_COLOR_PRESSED, ColorToInt(BLACK));
-
-	//GuiSetStyle(DEFAULT, TEXT_SPACING , 20);
-
-
-
+	setGUIStyleMAIN();
 
 	while (!WindowShouldClose()) {
 
-
-
 		BeginDrawing();
+
+		ClearBackground(HexToColor(MM_COLOR_BG));
+	
+		BeginShaderMode(shader);
+
 		if (IsWindowResized())
 		{
 			screenHeight = GetScreenHeight();
 			screenWidth = GetScreenWidth();
 		}
-
-
-		ClearBackground(MM_COLOR_BG);
-
-		BeginShaderMode(shader);
-
+	
 
 		if ((mode == MODE_EDIT) || (mode == MODE_VIEW)) {
+			//clean up after selected mode ends
 			if (selectedTarget != nullptr)selectedTarget = nullptr;
-			//deal with camera movement
-			camera.up = { 1.0f, 0.0f, 0.0f };
+
+			//deal with camera movement----
+
 			Vector3 mousePosBeforeZoom = screenPointToPlane(GetMousePosition());
 
+			//height adjust
 			float wheel = GetMouseWheelMove();
 			camera.position.z -= wheel * 4 * camera.position.z * 0.01;
 			clamp(&camera.position.z, 30, 5000);
 
 			Vector3 mousePosAfterZoom = screenPointToPlane(GetMousePosition());
 
+			//adjustment to make sure mouse zoom is centered
 			camera.position -= mousePosAfterZoom - mousePosBeforeZoom;
+
+			//position drag adjust
 			if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
 			{
 				Vector2 delta = GetMouseDelta();
@@ -246,18 +173,11 @@ int main()
 				camera.position.y += delta.x;
 			}
 			camera.target = { camera.position.x,camera.position.y,0 };
-
+			cameraMovementTarget = camera.position;
 		}
-		if (mode == MODE_SELECTED)
-		{
-			Vector2 center = selectedTarget->center;
-			float sideLength = selectedTarget->sideLength;
-			float sides = selectedTarget->sides;
 
-			camera.position = { center.x, center.y, sideLength / (2 * tanf(PI / (sides))) * 4 };
-			camera.target = { center.x, center.y,0 };
-		}
-		//mode selection
+
+		//mode toggle
 		if ((mode == MODE_EDIT)&&IsKeyPressed(KEY_M))
 		{
 			mode = MODE_VIEW;
@@ -267,16 +187,33 @@ int main()
 			mode = MODE_EDIT;
 		}
 		
-
-
+		//delegate drawing to polynode class
 		BeginMode3D(camera);
 		EndShaderMode();
-		//DrawSphere({ 0,0,0 }, 30, RED);
-		
 		root.update();
 		root.drawAll();
 		EndMode3D();
-		EndShaderMode();
+		
+		if (mode == MODE_SELECTED)
+		{
+			Vector2 center = selectedTarget->center;
+			float sideLength = selectedTarget->sideLength;
+			float sides = selectedTarget->sides;
+
+			//shift camera to target
+			camera.position = { center.x, center.y, sideLength / (2 * tanf(PI / (sides))) * 4 };
+			camera.target = { camera.position.x,camera.position.y,0 };
+
+			//sidebar 
+			float sidebarWidth = 200;
+			float sidebarXpos = screenWidth - sidebarWidth;
+
+			/*top*/DrawTexturePro(sidebarTex,srcTop,{ sidebarXpos,0,sidebarWidth,41 },{ 0,0 },0,WHITE);
+			/*middle*/DrawTexturePro(sidebarTex,srcMid,{ sidebarXpos,41,sidebarWidth,(float)screenHeight - 82 },{ 0,0 },0,WHITE);
+			/*bottom*/DrawTexturePro(sidebarTex,srcBot,{ sidebarXpos,(float)screenHeight - 32,sidebarWidth,41 },{ 0,0 },0,WHITE);
+
+			DrawUniformGUIButtons(7, screenWidth - sidebarWidth / 2);
+		}
 		EndDrawing();
 
 		if (mode == MODE_EDIT)DrawText("Mode: Edit", 10, 10, 20, WHITE);
@@ -286,8 +223,6 @@ int main()
 
 		animIndex += 0.01;
 		wrap(&animIndex, 0, 1);
-
-		
 	}
 	
 	//unload all
